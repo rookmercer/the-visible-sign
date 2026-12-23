@@ -43,11 +43,8 @@ main{display:flex;flex-direction:column;justify-content:center;min-width:0;min-h
 .word{font-size:clamp(1.6rem,min(3.25vw,5.5vh),3.5rem);line-height:1.24;letter-spacing:-.006em}
 .word p{max-width:19.5em;text-indent:-.44em;text-wrap:pretty}
 .word cite{display:block;margin-top:clamp(1.1rem,3.2vh,2.2rem);font-style:normal;color:var(--quiet)}
-/* making visible what is invisible */
-.veil{animation:appear 3.4s cubic-bezier(.4,0,.2,1) both}
-.veil.one{animation-delay:1.3s}
-.veil.two{animation-delay:3.9s}
-@keyframes appear{from{color:var(--unseen)}to{color:var(--ink)}}
+/* making visible what is invisible — letter by letter */
+.veil{color:var(--unseen)}
 
 /* ---------- two ways in ---------- */
 .ways{display:flex;flex-wrap:wrap;gap:.4rem clamp(1.5rem,3.2vw,2.8rem)}
@@ -89,7 +86,7 @@ form{display:grid;gap:1.4rem}
 
 <main>
   <blockquote class="word">
-    <p>&ldquo;The body, in fact, and only the body, is capable of making visible <span class="veil one">what is invisible: the spiritual and the divine.</span> It has been created to transfer into the visible reality of the world, <span class="veil two">the mystery hidden from eternity in God,</span> and thus to be a sign of it.&rdquo;</p>
+    <p>&ldquo;The body, in fact, and only the body, is capable of making visible <span class="veil" data-veil="1">what is invisible: the spiritual and the divine.</span> It has been created to transfer into the visible reality of the world, <span class="veil" data-veil="2">the mystery hidden from eternity in God,</span> and thus to be a sign of it.&rdquo;</p>
     <cite class="caps">John Paul II</cite>
   </blockquote>
 </main>
@@ -144,6 +141,35 @@ form{display:grid;gap:1.4rem}
   document.querySelectorAll('[data-way]').forEach(function(b){
     b.addEventListener('click',function(){ open(b.getAttribute('data-way')); });
   });
+
+  /* ---- letter-by-letter veil reveal ---- */
+  (function(){
+    if(window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      document.querySelectorAll('.veil').forEach(function(el){el.style.color='var(--ink)';});
+      return;
+    }
+    var veils=document.querySelectorAll('.veil[data-veil]');
+    var delays=[1300,8000]; /* ms before each span starts */
+    veils.forEach(function(span,idx){
+      var text=span.textContent;
+      span.textContent='';
+      var chars=[];
+      for(var i=0;i<text.length;i++){
+        var c=document.createElement('span');
+        c.textContent=text[i];
+        c.style.color='var(--unseen)';
+        c.style.transition='color 0.6s ease';
+        span.appendChild(c);
+        chars.push(c);
+      }
+      var perChar=7000/Math.max(chars.length,1); /* ~7s per phrase */
+      setTimeout(function(){
+        chars.forEach(function(c,i){
+          setTimeout(function(){c.style.color='var(--ink)';},i*perChar);
+        });
+      },delays[idx]||0);
+    });
+  })();
   document.getElementById('ask-close').addEventListener('click',close);
 
   /* ---- connect the form ----
